@@ -5,6 +5,7 @@ import {
   BINAURAL_PRESETS,
   binauralEngine,
   type BinauralPresetId,
+  type OutputMode,
 } from "@/lib/binaural";
 import { useAppStore } from "@/store/useAppStore";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,12 @@ interface BinauralPickerProps {
 export function BinauralPicker({ live, className }: BinauralPickerProps) {
   const plusUnlocked = useAppStore((s) => s.plusUnlocked);
   const [activeId, setActiveId] = useState<BinauralPresetId | null>(null);
-  const [volume, setVolume] = useState(0.5);
+  const [volume, setVolume] = useState(0.75);
   const [showPro, setShowPro] = useState(false);
   const [beatHz, setBeatHz] = useState(10);
   const [carrierHz, setCarrierHz] = useState(220);
   const [custom, setCustom] = useState(false);
+  const [output, setOutput] = useState<OutputMode>("stereo");
 
   useEffect(() => {
     if (!live) {
@@ -29,7 +31,7 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
       return;
     }
     if (custom) {
-      binauralEngine.set(true, beatHz, carrierHz, volume);
+      binauralEngine.set(true, beatHz, carrierHz, volume, output);
       return () => binauralEngine.stop();
     }
     if (!activeId) {
@@ -38,23 +40,28 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
     }
     const p = BINAURAL_PRESETS.find((x) => x.id === activeId);
     if (!p) return;
-    binauralEngine.set(true, p.beatHz, p.carrierHz, volume);
+    binauralEngine.set(true, p.beatHz, p.carrierHz, volume, output);
     return () => binauralEngine.stop();
-  }, [live, activeId, volume, custom, beatHz, carrierHz]);
+  }, [live, activeId, volume, custom, beatHz, carrierHz, output]);
 
   useEffect(() => () => binauralEngine.stop(), []);
 
   const visible = BINAURAL_PRESETS.filter((p) => !p.plus || plusUnlocked);
+  const active = activeId || custom;
 
   return (
     <section className={cn("space-y-3", className)}>
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-quietide-soft">Binaural tone</h2>
-          <p className="text-xs text-quietide-muted">Optional · stereo headphones</p>
+          <p className="text-xs text-quietide-muted">
+            {output === "stereo"
+              ? "Stereo · best with headphones"
+              : "Speaker · works on phone / browser"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
-          {(activeId || custom) && (
+          {active && (
             <button
               type="button"
               onClick={() => {
@@ -74,6 +81,24 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
             {showPro ? "Hide pro" : "Fine-tune"}
           </button>
         </div>
+      </div>
+
+      <div className="flex gap-2">
+        {(["stereo", "speaker"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setOutput(m)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs transition-colors",
+              output === m
+                ? "bg-quietide-primary text-white"
+                : "bg-quietide-card text-quietide-muted"
+            )}
+          >
+            {m === "stereo" ? "Headphones" : "Speaker / phone"}
+          </button>
+        ))}
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -110,7 +135,7 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
 
       {!plusUnlocked && (
         <p className="text-[11px] text-quietide-muted">
-          Extra tones unlock with Quietide Plus (Settings · local flag for now).
+          Extra tones: Quietide Plus in Settings (local unlock for now).
         </p>
       )}
 
@@ -152,23 +177,24 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
             <span className="w-10 tabular-nums text-quietide-soft">{carrierHz}</span>
           </label>
           <p className="text-[11px] text-quietide-muted">
-            Right ear = carrier + beat. Use headphones.
+            Headphones = true binaural. Speaker = pulsed tone on one channel.
           </p>
         </div>
       )}
 
-      {(activeId || custom) && (
+      {active && (
         <label className="flex items-center gap-3 text-xs text-quietide-muted">
           <span className="w-12 shrink-0">Level</span>
           <input
             type="range"
-            min={0.1}
+            min={0.15}
             max={1}
             step={0.05}
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
             className="h-1.5 w-full accent-quietide-primary"
           />
+          <span className="w-8 tabular-nums text-quietide-soft">{Math.round(volume * 100)}</span>
         </label>
       )}
     </section>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { QuietideMark } from "@/components/brand/QuietideMark";
 import { useAppStore } from "@/store/useAppStore";
 import type { Mood } from "@/lib/types";
 import { Moon, Wind, Target, Shield } from "lucide-react";
@@ -60,11 +61,30 @@ function pathForMood(mood: NonNullable<Mood>): {
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const setTodayMood = useAppStore((s) => s.setTodayMood);
-  const [step, setStep] = useState<"mood" | "path" | "privacy">("mood");
+  const [step, setStep] = useState<"intro" | "mood" | "path" | "privacy">("intro");
   const [picked, setPicked] = useState<NonNullable<Mood> | null>(null);
 
   const path = picked ? pathForMood(picked) : null;
   const PathIcon = path?.icon ?? Shield;
+
+  if (step === "intro") {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-quietide-bg px-6">
+        <div className="w-full max-w-sm space-y-8 text-center">
+          <QuietideMark size={72} className="mx-auto" />
+          <div className="space-y-3">
+            <h2 className="text-2xl font-semibold text-quietide-soft">Welcome to Quietide</h2>
+            <p className="text-quietide-muted leading-relaxed">
+              Private sleep, focus, and calm — on this device. No accounts. No cloud.
+            </p>
+          </div>
+          <Button size="lg" className="w-full" onClick={() => setStep("mood")}>
+            Continue
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === "mood") {
     return (
@@ -78,7 +98,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               How are you landing?
             </h2>
             <p className="text-quietide-muted">
-              One tap. We will suggest a gentle next step — nothing is tracked off this device.
+              One tap. We suggest a gentle next step — nothing leaves this device.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
