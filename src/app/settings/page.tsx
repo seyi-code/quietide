@@ -12,6 +12,7 @@ import {
   Volume2,
   Vibrate,
   RefreshCw,
+  Sparkles,
 } from "lucide-react";
 import { useAppStore, computeGentleStreak } from "@/store/useAppStore";
 import type { ThemePreference } from "@/lib/types";
@@ -45,6 +46,8 @@ export default function SettingsPage() {
   const setFocusSoundEnabled = useAppStore((s) => s.setFocusSoundEnabled);
   const focusChimeEnabled = useAppStore((s) => s.focusChimeEnabled);
   const setFocusChimeEnabled = useAppStore((s) => s.setFocusChimeEnabled);
+  const plusUnlocked = useAppStore((s) => s.plusUnlocked);
+  const setPlusUnlocked = useAppStore((s) => s.setPlusUnlocked);
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [cacheMsg, setCacheMsg] = useState<string | null>(null);
@@ -140,6 +143,17 @@ export default function SettingsPage() {
       <section className="space-y-3">
         <h2 className="text-sm font-medium uppercase tracking-wider text-quietide-muted">Comfort</h2>
         <ToggleRow icon={<Vibrate className="h-4 w-4" />} label="Breathing haptics" description="Light pulse on inhale and exhale (native only)" checked={hapticsEnabled} onChange={setHapticsEnabled} />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium uppercase tracking-wider text-quietide-muted">Quietide Plus</h2>
+        <ToggleRow
+          icon={<Sparkles className="h-4 w-4" />}
+          label="Unlock Plus tones"
+          description="Local flag — extra binaural presets. Not a store purchase yet."
+          checked={plusUnlocked}
+          onChange={setPlusUnlocked}
+        />
       </section>
 
       <section className="space-y-3">
