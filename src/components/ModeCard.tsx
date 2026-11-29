@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Moon, Wind, Target, Sparkles } from "lucide-react";
+import { ModeArt } from "@/components/brand/ModeArt";
 
 interface ModeCardProps {
   title: string;
@@ -12,26 +12,26 @@ interface ModeCardProps {
   className?: string;
 }
 
-const icons = {
-  sleep: Moon,
-  relax: Wind,
-  breathe: Wind,
-  focus: Target,
-  sos: Wind,
-  guided: Sparkles,
+const artMap: Record<string, "sleep" | "focus" | "breathe" | "guided" | "sos"> = {
+  sleep: "sleep",
+  guided: "guided",
+  breathe: "breathe",
+  relax: "breathe",
+  focus: "focus",
+  sos: "sos",
 };
 
 const wells: Record<string, string> = {
-  sleep: "from-indigo-500/25 via-violet-500/15 to-transparent",
-  guided: "from-violet-500/25 via-fuchsia-500/10 to-transparent",
-  breathe: "from-sky-500/25 via-cyan-500/10 to-transparent",
-  focus: "from-blue-500/25 via-indigo-500/10 to-transparent",
-  relax: "from-sky-500/25 via-cyan-500/10 to-transparent",
-  sos: "from-teal-500/25 via-emerald-500/10 to-transparent",
+  sleep: "from-indigo-500/30 via-violet-500/15 to-transparent",
+  guided: "from-violet-500/30 via-fuchsia-500/10 to-transparent",
+  breathe: "from-sky-500/30 via-cyan-500/10 to-transparent",
+  focus: "from-blue-500/30 via-indigo-500/10 to-transparent",
+  relax: "from-sky-500/30 via-cyan-500/10 to-transparent",
+  sos: "from-teal-500/30 via-emerald-500/10 to-transparent",
 };
 
 export function ModeCard({ title, description, href, icon, className }: ModeCardProps) {
-  const Icon = icons[icon] ?? Wind;
+  const art = artMap[icon] ?? "breathe";
   const well = wells[icon] ?? wells.relax;
 
   return (
@@ -50,8 +50,8 @@ export function ModeCard({ title, description, href, icon, className }: ModeCard
         )}
         aria-hidden
       />
-      <div className="icon-well relative flex h-14 w-14 items-center justify-center rounded-2xl text-quietide-primary">
-        <Icon className="h-6 w-6" strokeWidth={1.75} />
+      <div className="relative">
+        <ModeArt id={art} />
       </div>
       <div className="relative">
         <h3 className="text-lg font-semibold tracking-tight text-quietide-soft">{title}</h3>

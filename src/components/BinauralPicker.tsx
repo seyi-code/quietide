@@ -1,21 +1,38 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BINAURAL_PRESETS, binauralEngine, type BinauralPresetId } from "@/lib/binaural";
+import {
+  BINAURAL_PRESETS,
+  binauralEngine,
+  type BinauralPresetId,
+} from "@/lib/binaural";
+import { useAppStore } from "@/store/useAppStore";
 import { cn } from "@/lib/utils";
 
 interface BinauralPickerProps {
-  /** Only generate audio when live (session running) */
   live: boolean;
   className?: string;
 }
 
 export function BinauralPicker({ live, className }: BinauralPickerProps) {
+  const plusUnlocked = useAppStore((s) => s.plusUnlocked);
   const [activeId, setActiveId] = useState<BinauralPresetId | null>(null);
   const [volume, setVolume] = useState(0.5);
+  const [showPro, setShowPro] = useState(false);
+  const [beatHz, setBeatHz] = useState(10);
+  const [carrierHz, setCarrierHz] = useState(220);
+  const [custom, setCustom] = useState(false);
 
   useEffect(() => {
-    if (!live || !activeId) {
+    if (!live) {
+      binauralEngine.stop();
+      return;
+    }
+    if (custom) {
+      binauralEngine.set(true, beatHz, carrierHz, volume);
+      return () => binauralEngine.stop();
+    }
+    if (!activeId) {
       binauralEngine.stop();
       return;
     }
@@ -23,36 +40,57 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
     if (!p) return;
     binauralEngine.set(true, p.beatHz, p.carrierHz, volume);
     return () => binauralEngine.stop();
-  }, [live, activeId, volume]);
+  }, [live, activeId, volume, custom, beatHz, carrierHz]);
 
   useEffect(() => () => binauralEngine.stop(), []);
+
+  const visible = BINAURAL_PRESETS.filter((p) => !p.plus || plusUnlocked);
 
   return (
     <section className={cn("space-y-3", className)}>
       <div className="flex items-baseline justify-between gap-2">
         <div>
           <h2 className="text-sm font-medium text-quietide-soft">Binaural tone</h2>
-          <p className="text-xs text-quietide-muted">Optional · stereo headphones recommended</p>
+          <p className="text-xs text-quietide-muted">Optional · stereo headphones</p>
         </div>
-        {activeId && (
+        <div className="flex items-center gap-2">
+          {(activeId || custom) && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveId(null);
+                setCustom(false);
+              }}
+              className="text-xs text-quietide-muted hover:text-quietide-soft"
+            >
+              Off
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setActiveId(null)}
-            className="text-xs text-quietide-muted hover:text-quietide-soft"
+            onClick={() => setShowPro((v) => !v)}
+            className="text-xs text-quietide-primary hover:underline"
           >
-            Off
+            {showPro ? "Hide pro" : "Fine-tune"}
           </button>
-        )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {BINAURAL_PRESETS.map((p) => {
-          const on = activeId === p.id;
+        {visible.map((p) => {
+          const on = !custom && activeId === p.id;
           return (
             <button
               key={p.id}
               type="button"
-              onClick={() => setActiveId(on ? null : p.id)}
+              onClick={() => {
+                setCustom(false);
+                setActiveId(on ? null : p.id);
+                if (!on) {
+                  setBeatHz(p.beatHz);
+                  setCarrierHz(p.carrierHz);
+                }
+              }}
               className={cn(
                 "glass-card rounded-2xl p-3 text-left transition-all active:scale-[0.98]",
                 on
@@ -70,7 +108,56 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
         })}
       </div>
 
-      {activeId && (
+      {!plusUnlocked && (
+        <p className="text-[11px] text-quietide-muted">
+          Extra tones unlock with Quietide Plus (Settings · local flag for now).
+        </p>
+      )}
+
+      {showPro && (
+        <div className="glass-card space-y-3 rounded-2xl p-4">
+          <p className="text-xs font-medium text-quietide-soft">Carrier & beat</p>
+          <label className="flex items-center gap-3 text-xs text-quietide-muted">
+            <span className="w-16 shrink-0">Beat Hz</span>
+            <input
+              type="range"
+              min={1}
+              max={40}
+              step={0.5}
+              value={beatHz}
+              onChange={(e) => {
+                setBeatHz(Number(e.target.value));
+                setCustom(true);
+                setActiveId(null);
+              }}
+              className="h-1.5 w-full accent-quietide-primary"
+            />
+            <span className="w-10 tabular-nums text-quietide-soft">{beatHz}</span>
+          </label>
+          <label className="flex items-center gap-3 text-xs text-quietide-muted">
+            <span className="w-16 shrink-0">Carrier</span>
+            <input
+              type="range"
+              min={100}
+              max={600}
+              step={5}
+              value={carrierHz}
+              onChange={(e) => {
+                setCarrierHz(Number(e.target.value));
+                setCustom(true);
+                setActiveId(null);
+              }}
+              className="h-1.5 w-full accent-quietide-primary"
+            />
+            <span className="w-10 tabular-nums text-quietide-soft">{carrierHz}</span>
+          </label>
+          <p className="text-[11px] text-quietide-muted">
+            Right ear = carrier + beat. Use headphones.
+          </p>
+        </div>
+      )}
+
+      {(activeId || custom) && (
         <label className="flex items-center gap-3 text-xs text-quietide-muted">
           <span className="w-12 shrink-0">Level</span>
           <input

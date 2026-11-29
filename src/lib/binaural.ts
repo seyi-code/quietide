@@ -1,20 +1,25 @@
 /**
  * Optional binaural beat generator (stereo).
- * Does not replace ambient layers — runs alongside them when enabled.
  * Headphones recommended for the beat effect.
  */
 
-export type BinauralPresetId = "delta-sleep" | "theta-calm" | "alpha-focus" | "beta-work";
+export type BinauralPresetId =
+  | "delta-sleep"
+  | "theta-calm"
+  | "alpha-focus"
+  | "beta-work"
+  | "gamma-clarity"
+  | "solfeggio-528";
 
 export interface BinauralPreset {
   id: BinauralPresetId;
   label: string;
   emoji: string;
-  /** Beat frequency in Hz (difference between ears) */
   beatHz: number;
-  /** Carrier tone for left ear */
   carrierHz: number;
   hint: string;
+  /** Requires Quietide Plus local unlock */
+  plus?: boolean;
 }
 
 export const BINAURAL_PRESETS: BinauralPreset[] = [
@@ -50,6 +55,24 @@ export const BINAURAL_PRESETS: BinauralPreset[] = [
     carrierHz: 240,
     hint: "Beta · alert",
   },
+  {
+    id: "gamma-clarity",
+    label: "Clarity",
+    emoji: "✦",
+    beatHz: 40,
+    carrierHz: 200,
+    hint: "Gamma · Plus",
+    plus: true,
+  },
+  {
+    id: "solfeggio-528",
+    label: "Soft 528",
+    emoji: "◇",
+    beatHz: 8,
+    carrierHz: 528,
+    hint: "Tone stack · Plus",
+    plus: true,
+  },
 ];
 
 class BinauralEngine {
@@ -76,7 +99,6 @@ class BinauralEngine {
     return this.ctx;
   }
 
-  /** Start or update binaural pair. volume 0–1. */
   set(enabled: boolean, beatHz: number, carrierHz: number, volume: number) {
     const ctx = this.ensure();
     if (!enabled || volume <= 0) {
@@ -84,8 +106,8 @@ class BinauralEngine {
       return;
     }
 
-    const leftF = carrierHz;
-    const rightF = carrierHz + beatHz;
+    const leftF = Math.max(40, Math.min(900, carrierHz));
+    const rightF = leftF + Math.max(0.5, Math.min(60, beatHz));
     const vol = Math.max(0, Math.min(0.35, volume * 0.28));
 
     if (!this.running) {
@@ -125,7 +147,7 @@ class BinauralEngine {
       this.leftOsc?.stop();
       this.rightOsc?.stop();
     } catch {
-      /* already stopped */
+      /* */
     }
     this.leftOsc = null;
     this.rightOsc = null;
