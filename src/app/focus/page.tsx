@@ -4,11 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SoundMixer } from "@/components/SoundMixer";
+import { BinauralPicker } from "@/components/BinauralPicker";
 import { FocusHistoryChart } from "@/components/FocusHistoryChart";
 import { useTimer } from "@/hooks/useTimer";
 import { useAppStore } from "@/store/useAppStore";
 import { formatTime } from "@/lib/utils";
 import { audioEngine } from "@/lib/audioEngine";
+import { binauralEngine } from "@/lib/binaural";
 import { playSoftChime } from "@/lib/chime";
 import { hapticLight } from "@/lib/haptics";
 import { requestKeepAwake, releaseKeepAwake } from "@/lib/keepAwake";
@@ -49,6 +51,7 @@ export default function FocusPage() {
       });
     } else if (phase === "break") {
       audioEngine.setMasterVolume(0.25);
+      binauralEngine.stop();
     }
   }, [phase, isRunning, focusSoundEnabled, sounds]);
 
@@ -80,6 +83,7 @@ export default function FocusPage() {
       loggedRef.current = false;
       setStartedAt(new Date());
       audioEngine.setMasterVolume(0.65);
+      binauralEngine.stop();
     } else if (phase === "break") {
       setPhase("work");
       setStartedAt(new Date());
@@ -107,10 +111,12 @@ export default function FocusPage() {
     setStartedAt(null);
     loggedRef.current = false;
     audioEngine.stopAll();
+    binauralEngine.stop();
     releaseKeepAwake();
   };
 
   const progress = duration > 0 ? 1 - secondsLeft / duration : 0;
+  const workLive = isRunning && phase === "work";
 
   return (
     <main className="flex flex-col gap-8">
@@ -171,7 +177,7 @@ export default function FocusPage() {
         </div>
       </div>
 
-      <label className="flex items-center justify-between rounded-2xl border border-quietide bg-quietide-card px-4 py-3">
+      <label className="glass-card flex items-center justify-between rounded-2xl px-4 py-3">
         <span className="text-sm text-quietide-soft">Soft ambient during work</span>
         <input
           type="checkbox"
@@ -181,9 +187,9 @@ export default function FocusPage() {
         />
       </label>
 
-      {focusSoundEnabled && (
-        <SoundMixer live={isRunning && phase === "work"} />
-      )}
+      {focusSoundEnabled && <SoundMixer live={workLive} />}
+
+      <BinauralPicker live={workLive} />
 
       <p className="text-center text-sm text-quietide-muted">
         {workMin} min work · {breakMin} min break · change in Settings
