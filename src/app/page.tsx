@@ -103,7 +103,7 @@ export default function HomePage() {
           <p className="text-quietide-muted">Sleep deeper. Focus longer. Let stress leave.</p>
           {streak > 0 && (
             <p className="text-sm text-quietide-primary">
-              day{streak}  {streak === 1 ? "" : "s"} of showing up
+              Day {streak}  {streak === 1 ? "" : "s"} of showing up
               {recentCount > 0 ? ` · ${recentCount} sessions` : ""}
             </p>
           )}
