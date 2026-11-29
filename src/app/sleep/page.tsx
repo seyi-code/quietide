@@ -4,10 +4,12 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SoundMixer } from "@/components/SoundMixer";
+import { BinauralPicker } from "@/components/BinauralPicker";
 import { useAppStore } from "@/store/useAppStore";
 import { useTimer } from "@/hooks/useTimer";
 import { formatTime } from "@/lib/utils";
 import { audioEngine } from "@/lib/audioEngine";
+import { binauralEngine } from "@/lib/binaural";
 import { hapticLight } from "@/lib/haptics";
 import { requestKeepAwake, releaseKeepAwake } from "@/lib/keepAwake";
 import { ArrowLeft, Moon } from "lucide-react";
@@ -70,6 +72,7 @@ export default function SleepPage() {
     if (isRunning && secondsLeft <= FADE_SECONDS && secondsLeft > 0 && !fadeTriggered.current) {
       fadeTriggered.current = true;
       audioEngine.fadeOut(FADE_SECONDS - 2);
+      binauralEngine.stop();
     }
   }, [isRunning, secondsLeft]);
 
@@ -87,6 +90,7 @@ export default function SleepPage() {
       fadeTriggered.current = false;
       warnTriggered.current = false;
       audioEngine.stopAll();
+      binauralEngine.stop();
       releaseKeepAwake();
     }
   }, [isFinished, startedAt, addSession, setSleepTimer, sleepTimerMinutes]);
@@ -111,6 +115,7 @@ export default function SleepPage() {
   const handleStop = () => {
     pause();
     audioEngine.stopAll();
+    binauralEngine.stop();
     if (startedAt) {
       const elapsed = Math.floor((Date.now() - startedAt.getTime()) / 1000);
       addSession({
@@ -142,8 +147,8 @@ export default function SleepPage() {
       </div>
 
       <div className="flex flex-col items-center gap-6 py-6">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-quietide-primary/15 text-quietide-primary">
-          <Moon className="h-7 w-7" />
+        <div className="icon-well flex h-16 w-16 items-center justify-center rounded-full text-quietide-primary">
+          <Moon className="h-7 w-7" strokeWidth={1.75} />
         </div>
 
         <div className="relative flex h-40 w-40 items-center justify-center">
@@ -230,6 +235,7 @@ export default function SleepPage() {
               fadeTriggered.current = false;
               warnTriggered.current = false;
               audioEngine.stopAll();
+              binauralEngine.stop();
               releaseKeepAwake();
             }}
           >
@@ -239,6 +245,7 @@ export default function SleepPage() {
       </div>
 
       <SoundMixer live={isRunning} />
+      <BinauralPicker live={isRunning} />
     </main>
   );
 }
