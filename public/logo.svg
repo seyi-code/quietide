@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <rect width="256" height="256" rx="56" fill="#06080E"/>
+  <!-- soft glow -->
+  <circle cx="128" cy="128" r="90" fill="url(#g)" opacity="0.35"/>
+  <!-- tide crescent -->
+  <path d="M168 64c-48 8-84 52-84 104 0 28 12 54 32 72-44-12-76-52-76-100C40 84 92 40 152 40c6 0 12 .4 16 1.2-0.7 7.4-0.7 15.2 0 22.8z" fill="url(#crescent)"/>
+  <!-- wave line -->
+  <path d="M52 168c28-18 48-10 72 4s44 20 80 6" stroke="url(#wave)" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.9"/>
+  <path d="M60 184c24-12 44-6 64 6s40 16 72 4" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.45"/>
+  <defs>
+    <linearGradient id="crescent" x1="60" y1="40" x2="180" y2="200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8EB0FF"/>
+      <stop offset="0.55" stop-color="#6B8CFF"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="52" y1="168" x2="204" y2="168" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6B8CFF"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+    <radialGradient id="g" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(128 120) rotate(90) scale(100)">
+      <stop stop-color="#6B8CFF"/>
+      <stop offset="1" stop-color="#06080E" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
