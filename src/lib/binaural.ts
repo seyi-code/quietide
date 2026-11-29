@@ -1,7 +1,7 @@
 /**
  * Binaural / isochronic tone engine.
  * stereo = L/R frequency offset (headphones)
- * speaker = amplitude-modulated mono (phone / browser speakers)
+ * speaker = strong AM pulse (phone / browser speakers)
  */
 
 export type BinauralPresetId =
@@ -100,7 +100,8 @@ class BinauralEngine {
 
     const leftF = Math.max(40, Math.min(900, carrierHz));
     const beat = Math.max(0.5, Math.min(60, beatHz));
-    const vol = Math.max(0.02, Math.min(0.72, volume * 0.72));
+    // Louder overall — up to ~0.85 of full scale
+    const vol = Math.max(0.04, Math.min(0.85, volume * 0.85));
 
     if (this.running && this.mode !== mode) {
       this.teardownNodes();
@@ -114,7 +115,7 @@ class BinauralEngine {
     }
 
     if (this.master) {
-      this.master.gain.setTargetAtTime(1, ctx.currentTime, 0.08);
+      this.master.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
     }
   }
 
@@ -147,6 +148,7 @@ class BinauralEngine {
     this.rightGain?.gain.setTargetAtTime(vol, ctx.currentTime, 0.08);
   }
 
+  /** Stronger AM pulse so speaker mode is obviously different from stereo. */
   private setSpeaker(ctx: AudioContext, carrierF: number, beat: number, vol: number): void {
     if (!this.running) {
       this.monoOsc = ctx.createOscillator();
@@ -157,8 +159,9 @@ class BinauralEngine {
       this.monoLfo.type = "sine";
       this.monoOsc.frequency.value = carrierF;
       this.monoLfo.frequency.value = beat;
-      this.monoLfoGain.gain.value = vol * 0.45;
-      this.monoCarrierGain.gain.value = vol * 0.55;
+      // Deep pulse: base quiet, LFO pulls gain up strongly
+      this.monoCarrierGain.gain.value = vol * 0.15;
+      this.monoLfoGain.gain.value = vol * 0.7;
       this.monoLfo.connect(this.monoLfoGain);
       this.monoLfoGain.connect(this.monoCarrierGain.gain);
       this.monoOsc.connect(this.monoCarrierGain);
@@ -170,8 +173,8 @@ class BinauralEngine {
     }
     this.monoOsc?.frequency.setTargetAtTime(carrierF, ctx.currentTime, 0.05);
     this.monoLfo?.frequency.setTargetAtTime(beat, ctx.currentTime, 0.05);
-    this.monoLfoGain?.gain.setTargetAtTime(vol * 0.45, ctx.currentTime, 0.08);
-    this.monoCarrierGain?.gain.setTargetAtTime(vol * 0.55, ctx.currentTime, 0.08);
+    this.monoCarrierGain?.gain.setTargetAtTime(vol * 0.15, ctx.currentTime, 0.08);
+    this.monoLfoGain?.gain.setTargetAtTime(vol * 0.7, ctx.currentTime, 0.08);
   }
 
   stop(): void {

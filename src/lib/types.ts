@@ -6,7 +6,7 @@ export type Mood = "calm" | "stressed" | "tired" | "focused" | "anxious" | null;
 
 export type ThemePreference = "dark" | "light" | "system";
 
-export const APP_VERSION = "0.9.0";
+export const APP_VERSION = "0.9.2";
 
 export interface SessionRecord {
   id: string;
@@ -73,7 +73,7 @@ export const GUIDED_SESSIONS: GuidedSession[] = [
       { atSec: 90, text: "Soften your jaw and shoulders." },
       { atSec: 180, text: "Feel the weight of your body on the surface beneath you." },
       { atSec: 300, text: "If thoughts arise, notice them and return to the breath." },
-      { atSec: 420, text: "You’re safe to drift. Nothing else is needed." },
+      { atSec: 420, text: "You're safe to drift. Nothing else is needed." },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const GUIDED_SESSIONS: GuidedSession[] = [
       { atSec: 120, text: "Release the forehead, the eyes, the tongue." },
       { atSec: 240, text: "Let the mind wander without following it." },
       { atSec: 400, text: "Rest is productive. Allow it." },
-      { atSec: 540, text: "Drift when you’re ready." },
+      { atSec: 540, text: "Drift when you're ready." },
     ],
   },
   {
@@ -151,7 +151,7 @@ export const GUIDED_SESSIONS: GuidedSession[] = [
       { atSec: 20, text: "Three slow breaths. Clear the slate." },
       { atSec: 60, text: "What is the one task that matters most?" },
       { atSec: 120, text: "Let everything else wait. Just this." },
-      { atSec: 180, text: "When you’re ready, begin with calm attention." },
+      { atSec: 180, text: "When you're ready, begin with calm attention." },
     ],
   },
   {

@@ -24,6 +24,11 @@ export function SessionPacks({ className }: { className?: string }) {
   const limit = plusUnlocked ? PLUS_PACK_LIMIT : FREE_PACK_LIMIT;
   const atCap = sessionPacks.length >= limit;
 
+  const discardDraft = () => {
+    setName("");
+    setMsg(null);
+  };
+
   const save = () => {
     if (atCap) {
       setMsg(
@@ -43,7 +48,8 @@ export function SessionPacks({ className }: { className?: string }) {
     });
     if (ok) {
       setName("");
-      setMsg(null);
+      setMsg("Saved.");
+      window.setTimeout(() => setMsg(null), 2000);
     } else {
       setMsg(`Pack limit reached (${limit}).`);
     }
@@ -62,16 +68,23 @@ export function SessionPacks({ className }: { className?: string }) {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Name this pack"
+          placeholder="Name this pack (optional)"
           className="min-w-0 flex-1 rounded-xl border border-quietide bg-quietide-card px-3 py-2 text-sm text-quietide-soft placeholder:text-quietide-muted"
         />
-        <Button size="sm" variant="secondary" onClick={save} disabled={atCap && !name}>
+        <Button size="sm" variant="secondary" onClick={save} disabled={atCap}>
           Save
         </Button>
+        {name.trim().length > 0 && (
+          <Button size="sm" variant="ghost" onClick={discardDraft}>
+            Clear
+          </Button>
+        )}
       </div>
       {msg && <p className="text-xs text-quietide-muted">{msg}</p>}
       {sessionPacks.length === 0 ? (
-        <p className="text-xs text-quietide-muted">No packs yet.</p>
+        <p className="text-xs text-quietide-muted">
+          No packs yet. Set mix + timer, then Save. Clear cancels the name field.
+        </p>
       ) : (
         <ul className="space-y-2">
           {sessionPacks.map((p) => (

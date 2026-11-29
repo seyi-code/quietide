@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BINAURAL_PRESETS,
   binauralEngine,
@@ -15,36 +15,97 @@ interface BinauralPickerProps {
   className?: string;
 }
 
+const PREVIEW_MS = 4000;
+
 export function BinauralPicker({ live, className }: BinauralPickerProps) {
   const plusUnlocked = useAppStore((s) => s.plusUnlocked);
   const [activeId, setActiveId] = useState<BinauralPresetId | null>(null);
-  const [volume, setVolume] = useState(0.75);
+  const [volume, setVolume] = useState(0.85);
   const [showPro, setShowPro] = useState(false);
   const [beatHz, setBeatHz] = useState(10);
   const [carrierHz, setCarrierHz] = useState(220);
   const [custom, setCustom] = useState(false);
-  const [output, setOutput] = useState<OutputMode>("stereo");
+  const [output, setOutput] = useState<OutputMode>("speaker");
+  const [previewing, setPreviewing] = useState(false);
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const clearPreviewTimer = () => {
+    if (previewTimer.current) {
+      clearTimeout(previewTimer.current);
+      previewTimer.current = null;
+    }
+  };
+
+  // Session running → continuous tone. Idle → optional short preview only.
   useEffect(() => {
-    if (!live) {
+    if (live) {
+      clearPreviewTimer();
+      setPreviewing(false);
+      if (custom) {
+        binauralEngine.set(true, beatHz, carrierHz, volume, output);
+      } else if (activeId) {
+        const p = BINAURAL_PRESETS.find((x) => x.id === activeId);
+        if (p) binauralEngine.set(true, p.beatHz, p.carrierHz, volume, output);
+        else binauralEngine.stop();
+      } else {
+        binauralEngine.stop();
+      }
+      return () => {
+        if (!live) binauralEngine.stop();
+      };
+    }
+
+    // not live
+    if (!previewing) {
       binauralEngine.stop();
       return;
     }
     if (custom) {
       binauralEngine.set(true, beatHz, carrierHz, volume, output);
-      return () => binauralEngine.stop();
+    } else if (activeId) {
+      const p = BINAURAL_PRESETS.find((x) => x.id === activeId);
+      if (p) binauralEngine.set(true, p.beatHz, p.carrierHz, volume, output);
     }
-    if (!activeId) {
+    return () => {
+      /* keep until timer ends or selection changes */
+    };
+  }, [live, activeId, volume, custom, beatHz, carrierHz, output, previewing]);
+
+  useEffect(() => () => {
+    clearPreviewTimer();
+    binauralEngine.stop();
+  }, []);
+
+  const startPreview = () => {
+    if (live) return;
+    clearPreviewTimer();
+    setPreviewing(true);
+    previewTimer.current = setTimeout(() => {
+      setPreviewing(false);
+      binauralEngine.stop();
+      previewTimer.current = null;
+    }, PREVIEW_MS);
+  };
+
+  const selectPreset = (id: BinauralPresetId) => {
+    const on = !custom && activeId === id;
+    if (on) {
+      setActiveId(null);
+      setCustom(false);
+      setPreviewing(false);
+      clearPreviewTimer();
       binauralEngine.stop();
       return;
     }
-    const p = BINAURAL_PRESETS.find((x) => x.id === activeId);
-    if (!p) return;
-    binauralEngine.set(true, p.beatHz, p.carrierHz, volume, output);
-    return () => binauralEngine.stop();
-  }, [live, activeId, volume, custom, beatHz, carrierHz, output]);
-
-  useEffect(() => () => binauralEngine.stop(), []);
+    const p = BINAURAL_PRESETS.find((x) => x.id === id);
+    setCustom(false);
+    setActiveId(id);
+    if (p) {
+      setBeatHz(p.beatHz);
+      setCarrierHz(p.carrierHz);
+    }
+    startPreview();
+  };
 
   const visible = BINAURAL_PRESETS.filter((p) => !p.plus || plusUnlocked);
   const active = activeId || custom;
@@ -55,9 +116,13 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
         <div>
           <h2 className="text-sm font-medium text-quietide-soft">Binaural tone</h2>
           <p className="text-xs text-quietide-muted">
-            {output === "stereo"
-              ? "Stereo · best with headphones"
-              : "Speaker · works on phone / browser"}
+            {live
+              ? output === "stereo"
+                ? "Playing · headphones"
+                : "Playing · speaker pulse"
+              : previewing
+              ? "Preview · stops in a few seconds"
+              : "Tap a tone to preview · Start Sleep to keep it"}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -67,6 +132,9 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
               onClick={() => {
                 setActiveId(null);
                 setCustom(false);
+                setPreviewing(false);
+                clearPreviewTimer();
+                binauralEngine.stop();
               }}
               className="text-xs text-quietide-muted hover:text-quietide-soft"
             >
@@ -84,11 +152,14 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
       </div>
 
       <div className="flex gap-2">
-        {(["stereo", "speaker"] as const).map((m) => (
+        {(["speaker", "stereo"] as const).map((m) => (
           <button
             key={m}
             type="button"
-            onClick={() => setOutput(m)}
+            onClick={() => {
+              setOutput(m);
+              if (active) startPreview();
+            }}
             className={cn(
               "rounded-full px-3 py-1.5 text-xs transition-colors",
               output === m
@@ -108,24 +179,25 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
             <button
               key={p.id}
               type="button"
-              onClick={() => {
-                setCustom(false);
-                setActiveId(on ? null : p.id);
-                if (!on) {
-                  setBeatHz(p.beatHz);
-                  setCarrierHz(p.carrierHz);
-                }
-              }}
+              onClick={() => selectPreset(p.id)}
+              aria-pressed={on}
               className={cn(
-                "glass-card rounded-2xl p-3 text-left transition-all active:scale-[0.98]",
+                "rounded-2xl border p-3 text-left transition-all active:scale-[0.98]",
                 on
-                  ? "border-quietide-primary/40 ring-1 ring-quietide-primary/30"
-                  : "hover:border-quietide-primary/20"
+                  ? "border-quietide-primary bg-quietide-primary/20 ring-2 ring-quietide-primary/50"
+                  : "glass-card border-transparent hover:border-quietide-primary/20"
               )}
             >
-              <span className="text-lg" aria-hidden>
-                {p.emoji}
-              </span>
+              <div className="flex items-start justify-between gap-1">
+                <span className="text-lg" aria-hidden>
+                  {p.emoji}
+                </span>
+                {on && (
+                  <span className="rounded-full bg-quietide-primary px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    On
+                  </span>
+                )}
+              </div>
               <p className="mt-1 text-sm font-medium text-quietide-soft">{p.label}</p>
               <p className="text-[11px] text-quietide-muted">{p.hint}</p>
             </button>
@@ -154,6 +226,7 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
                 setBeatHz(Number(e.target.value));
                 setCustom(true);
                 setActiveId(null);
+                startPreview();
               }}
               className="h-1.5 w-full accent-quietide-primary"
             />
@@ -171,13 +244,14 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
                 setCarrierHz(Number(e.target.value));
                 setCustom(true);
                 setActiveId(null);
+                startPreview();
               }}
               className="h-1.5 w-full accent-quietide-primary"
             />
             <span className="w-10 tabular-nums text-quietide-soft">{carrierHz}</span>
           </label>
           <p className="text-[11px] text-quietide-muted">
-            Headphones = true binaural. Speaker = pulsed tone on one channel.
+            Speaker = pulsing volume. Headphones = left/right pitch offset.
           </p>
         </div>
       )}
@@ -187,7 +261,7 @@ export function BinauralPicker({ live, className }: BinauralPickerProps) {
           <span className="w-12 shrink-0">Level</span>
           <input
             type="range"
-            min={0.15}
+            min={0.2}
             max={1}
             step={0.05}
             value={volume}
