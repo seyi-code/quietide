@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { SoundMixer } from "@/components/SoundMixer";
 import { BinauralPicker } from "@/components/BinauralPicker";
+import { SessionPacks } from "@/components/SessionPacks";
 import { useAppStore } from "@/store/useAppStore";
 import { useTimer } from "@/hooks/useTimer";
 import { formatTime } from "@/lib/utils";
@@ -246,6 +247,7 @@ export default function SleepPage() {
 
       <SoundMixer live={isRunning} />
       <BinauralPicker live={isRunning} />
+      {!isRunning && <SessionPacks />}
     </main>
   );
 }
