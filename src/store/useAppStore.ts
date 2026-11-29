@@ -11,6 +11,14 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_SOUNDS, SOUND_PRESETS } from "@/lib/types";
 
+export interface SessionPack {
+  id: string;
+  name: string;
+  timerMinutes: number | null;
+  layers: Record<string, number>;
+  createdAt: string;
+}
+
 interface AppState {
   currentMode: Mode | null;
   sessions: SessionRecord[];
@@ -29,6 +37,8 @@ interface AppState {
   focusChimeEnabled: boolean;
   favoriteGuidedId: string | null;
   lastPresetId: string | null;
+  sessionPacks: SessionPack[];
+  plusUnlocked: boolean;
 
   setMode: (mode: Mode | null) => void;
   addSession: (session: Omit<SessionRecord, "id">) => void;
@@ -47,6 +57,10 @@ interface AppState {
   setFocusSoundEnabled: (v: boolean) => void;
   setFocusChimeEnabled: (v: boolean) => void;
   setFavoriteGuidedId: (id: string | null) => void;
+  saveSessionPack: (pack: Omit<SessionPack, "id" | "createdAt">) => void;
+  applySessionPack: (id: string) => void;
+  removeSessionPack: (id: string) => void;
+  setPlusUnlocked: (v: boolean) => void;
 }
 
 function todayKey() {
@@ -55,7 +69,7 @@ function todayKey() {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       currentMode: null,
       sessions: [],
       preferredBreathing: "box",
@@ -73,6 +87,8 @@ export const useAppStore = create<AppState>()(
       focusChimeEnabled: true,
       favoriteGuidedId: null,
       lastPresetId: null,
+      sessionPacks: [],
+      plusUnlocked: false,
 
       setMode: (mode) => set({ currentMode: mode }),
       setTheme: (theme) => set({ theme }),
@@ -83,6 +99,7 @@ export const useAppStore = create<AppState>()(
       setFocusSoundEnabled: (v) => set({ focusSoundEnabled: v }),
       setFocusChimeEnabled: (v) => set({ focusChimeEnabled: v }),
       setFavoriteGuidedId: (id) => set({ favoriteGuidedId: id }),
+      setPlusUnlocked: (v) => set({ plusUnlocked: v }),
       addSession: (session) =>
         set((state) => ({
           sessions: [
@@ -121,6 +138,33 @@ export const useAppStore = create<AppState>()(
           }),
         })),
       setSleepTimer: (minutes) => set({ sleepTimerMinutes: minutes }),
+      saveSessionPack: (pack) =>
+        set((state) => ({
+          sessionPacks: [
+            {
+              ...pack,
+              id: crypto.randomUUID(),
+              createdAt: new Date().toISOString(),
+            },
+            ...state.sessionPacks,
+          ].slice(0, 20),
+        })),
+      applySessionPack: (id) => {
+        const pack = get().sessionPacks.find((p) => p.id === id);
+        if (!pack) return;
+        set((state) => ({
+          sleepTimerMinutes: pack.timerMinutes,
+          sounds: state.sounds.map((s) => {
+            const vol = pack.layers[s.id];
+            if (vol !== undefined) return { ...s, active: true, volume: vol };
+            return { ...s, active: false };
+          }),
+        }));
+      },
+      removeSessionPack: (id) =>
+        set((state) => ({
+          sessionPacks: state.sessionPacks.filter((p) => p.id !== id),
+        })),
     }),
     { name: "quietide-storage" }
   )
