@@ -19,6 +19,9 @@ export interface SessionPack {
   createdAt: string;
 }
 
+export const FREE_PACK_LIMIT = 5;
+export const PLUS_PACK_LIMIT = 20;
+
 interface AppState {
   currentMode: Mode | null;
   sessions: SessionRecord[];
@@ -57,7 +60,7 @@ interface AppState {
   setFocusSoundEnabled: (v: boolean) => void;
   setFocusChimeEnabled: (v: boolean) => void;
   setFavoriteGuidedId: (id: string | null) => void;
-  saveSessionPack: (pack: Omit<SessionPack, "id" | "createdAt">) => void;
+  saveSessionPack: (pack: Omit<SessionPack, "id" | "createdAt">) => boolean;
   applySessionPack: (id: string) => void;
   removeSessionPack: (id: string) => void;
   setPlusUnlocked: (v: boolean) => void;
@@ -138,8 +141,11 @@ export const useAppStore = create<AppState>()(
           }),
         })),
       setSleepTimer: (minutes) => set({ sleepTimerMinutes: minutes }),
-      saveSessionPack: (pack) =>
-        set((state) => ({
+      saveSessionPack: (pack) => {
+        const state = get();
+        const limit = state.plusUnlocked ? PLUS_PACK_LIMIT : FREE_PACK_LIMIT;
+        if (state.sessionPacks.length >= limit) return false;
+        set({
           sessionPacks: [
             {
               ...pack,
@@ -147,8 +153,10 @@ export const useAppStore = create<AppState>()(
               createdAt: new Date().toISOString(),
             },
             ...state.sessionPacks,
-          ].slice(0, 20),
-        })),
+          ].slice(0, limit),
+        });
+        return true;
+      },
       applySessionPack: (id) => {
         const pack = get().sessionPacks.find((p) => p.id === id);
         if (!pack) return;
