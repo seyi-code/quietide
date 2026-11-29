@@ -13,6 +13,7 @@ import { audioEngine } from "@/lib/audioEngine";
 import { binauralEngine } from "@/lib/binaural";
 import { hapticLight } from "@/lib/haptics";
 import { requestKeepAwake, releaseKeepAwake } from "@/lib/keepAwake";
+import { setMediaSession, clearMediaSession } from "@/lib/mediaSession";
 import { ArrowLeft, Moon } from "lucide-react";
 
 const TIMER_OPTIONS = [15, 30, 45, 60, 90, 120];
@@ -46,15 +47,32 @@ export default function SleepPage() {
     if (isRunning) {
       audioEngine.setAllowBackground(true);
       requestKeepAwake();
+      setMediaSession({
+        title: sleepTimerMinutes ? `Sleep · ${sleepTimerMinutes} min` : "Sleep",
+        playing: true,
+        onPause: () => {
+          pause();
+          audioEngine.stopAll();
+          binauralEngine.stop();
+        },
+        onStop: () => {
+          pause();
+          audioEngine.stopAll();
+          binauralEngine.stop();
+          clearMediaSession();
+        },
+      });
     } else {
       audioEngine.setAllowBackground(false);
       releaseKeepAwake();
+      clearMediaSession();
     }
     return () => {
       audioEngine.setAllowBackground(false);
       releaseKeepAwake();
+      clearMediaSession();
     };
-  }, [isRunning]);
+  }, [isRunning, sleepTimerMinutes, pause]);
 
   useEffect(() => {
     if (
@@ -93,6 +111,7 @@ export default function SleepPage() {
       audioEngine.stopAll();
       binauralEngine.stop();
       releaseKeepAwake();
+      clearMediaSession();
     }
   }, [isFinished, startedAt, addSession, setSleepTimer, sleepTimerMinutes]);
 
@@ -117,6 +136,7 @@ export default function SleepPage() {
     pause();
     audioEngine.stopAll();
     binauralEngine.stop();
+    clearMediaSession();
     if (startedAt) {
       const elapsed = Math.floor((Date.now() - startedAt.getTime()) / 1000);
       addSession({
@@ -237,6 +257,7 @@ export default function SleepPage() {
               warnTriggered.current = false;
               audioEngine.stopAll();
               binauralEngine.stop();
+              clearMediaSession();
               releaseKeepAwake();
             }}
           >
